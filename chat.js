@@ -25,14 +25,15 @@ function chatAsk(){
   chatPush(false, q.t);
 }
 function drawChat(){
-  const log = $('chatLog'), html = chat.map(m => `<p class="msg ${m.me ? 'msg--me' : ''} ${m.go === 'sys' ? 'msg--sys' : ''}">${esc(m.t)}${m.go === 'park' ? '<button type="button" class="msg__go" data-go="park">공원 가기 ›</button>' : ''}${m.go === 'letter' ? '<button type="button" class="msg__go" data-go="letter">편지 읽기 ›</button>' : ''}${m.go?.startsWith('play:') && typeof playButtons === 'function' ? playButtons(m) : ''}</p>${undo?.id === m.id ? '<button type="button" class="msg__undo" data-undo>되돌리기</button>' : ''}`).join('');
+  const log = $('chatLog'), html = chat.map(m => `<p class="msg ${m.me ? 'msg--me' : ''} ${m.go === 'sys' ? 'msg--sys' : ''}">${esc(m.t)}${m.go === 'park' ? '<button type="button" class="msg__go" data-go="park">공원 가기 ›</button>' : ''}${m.go === 'letter' ? '<button type="button" class="msg__go" data-go="letter">편지 읽기 ›</button>' : ''}${m.go === 'shop' ? '<button type="button" class="msg__go" data-go="shop">가게 가기 ›</button>' : ''}${m.go?.startsWith('play:') && typeof playButtons === 'function' ? playButtons(m) : ''}</p>${undo?.id === m.id ? '<button type="button" class="msg__undo" data-undo>되돌리기</button>' : ''}`).join('');
   if (log.innerHTML !== html){ log.innerHTML = html; log.scrollTop = log.scrollHeight; }
   const still = openAsk && askNow()?.kind === openAsk;
-  $('sayInput').placeholder = still ? HINT[openAsk] : `${state.name || '캐릭터'}에게 말해 주기…`;
+  $('sayInput').placeholder = pastDay ? PAST_HINT : still ? HINT[openAsk] : `${state.name || '캐릭터'}에게 말해 주기…`;
 }
 $('chatLog').onclick = e => {
   if (e.target.closest('[data-go="park"]')) return openPark();
   if (e.target.closest('[data-go="letter"]')) return openLetter();   // letter.js
+  if (e.target.closest('[data-go="shop"]')){ drawShop(); return $('shopSheet').showModal(); }   // town.js
   if (!e.target.closest('[data-undo]') || !undo) return;
   reactionTimers.forEach(clearTimeout);   // 아직 안 한 대답도 취소
   setToday(undo.before);
@@ -86,12 +87,16 @@ async function askAI(text){
   finally { aiBusy = false; drawChat(); }
 }
 // AI가 뽑은 기록을 남기고, AI 대답을 캐릭터가 말함 (단어 표 반응은 겹치니 안 함)
+function aiRecord(ai, when){   // AI 대답 → 기록 모양 (검사 포함)
+  return {
+    meals:ai.meals.map(m => ({when, name:String(m.name).slice(0, 40)})).filter(m => m.name),
+    moves:ai.moves.filter(m => MOVE_TYPES[m.type]).map(m => ({type:m.type, min:Math.max(5, Math.min(300, Math.round(m.min) || 30))})),
+    sleep:typeof ai.sleep_hours === 'number' && ai.sleep_hours > 0 && ai.sleep_hours <= 14 ? ai.sleep_hours : null,
+    mood:['good', 'soso', 'hard'].includes(ai.mood) ? ai.mood : null, rest:false,
+  };
+}
 function applyAI(ai){
-  const before = todayRec(), when = guessWhen();
-  const meals = ai.meals.map(m => ({when, name:String(m.name).slice(0, 40)})).filter(m => m.name);
-  const moves = ai.moves.filter(m => MOVE_TYPES[m.type]).map(m => ({type:m.type, min:Math.max(5, Math.min(300, Math.round(m.min) || 30))}));
-  const sleep = typeof ai.sleep_hours === 'number' && ai.sleep_hours > 0 && ai.sleep_hours <= 14 ? ai.sleep_hours : null;
-  const mood = ['good', 'soso', 'hard'].includes(ai.mood) ? ai.mood : null;
+  const before = todayRec(), {meals, moves, sleep, mood} = aiRecord(ai, guessWhen());
   const recorded = mood || sleep != null || meals.length || moves.length;
   if (ai.skip && openAsk) skipAsk(openAsk);
   if (recorded){
@@ -102,4 +107,28 @@ function applyAI(ai){
   say(reply); chatPush(false, reply);
   if (recorded) chatUndo(before);
   askAfter(0); render(); hop();
+}
+
+// ── 달력에서 「대화로 남기기」: 그날 뭐 했는지 한 번 묻고, 대답 한 줄을 그날 기록으로. 코인 X ──
+let pastDay = null;
+const PAST_HINT = '예: 친구랑 마라탕 먹고 산책했어';
+function chatPastDay(key){
+  if (key === TODAY){ $('sayInput').focus(); return; }   // 오늘은 평소 대화 그대로
+  pastDay = key; openAsk = null;
+  chatPush(false, PAST_REC[register()].ask.replace('{d}', fmtDate(key)));
+  drawChat();
+  $('sayInput').focus();
+}
+async function recordPast(text){
+  const key = pastDay; pastDay = null;
+  let r = parseRecord(text, '점심');
+  if (isEmptyParse(r)){ const ai = await askAI(text); if (ai && !ai.fallback) r = aiRecord(ai, '점심'); }
+  const R = PAST_REC[register()];
+  if (isEmptyParse(r)){ chatPush(false, R.none); return askAfter(0); }
+  editDay = key;
+  const before = todayRec();
+  setToday({...(r.mood ? {mood:r.mood} : {}), ...(r.rest ? {rest:true} : {}), ...(r.sleep != null ? {sleep:r.sleep} : {}), moves:[...before.moves, ...r.moves], meals:[...before.meals, ...r.meals]});
+  editDay = null;
+  window.clarity?.('event', 'record_past');
+  say(R.done); chatPush(false, R.done); render(); hop(); askAfter(0);
 }

@@ -64,14 +64,14 @@ const price = n => `<span class="price">${COIN_IMG}${n}</span>`;
 let shopPick = null;
 function shopBuyList(){
   const free = state.shopDay === TODAY ? null : shopItem(state, TODAY);   // 오늘 공짜인 건 코인 목록에서 뺌
-  const props = ALL_ITEMS.filter(key => !owned().has(key) && key !== free);
+  const props = shopStock(state, TODAY, free);   // 매일 바뀌는 몇 개 (life.js)
   const looks = PARTS.some(p => Array.from({length:partSize(p)}, (_, i) => i).some(i => !lookOwned(state, p.k, i)));
   return `<p class="sec shop-coins">코인으로 사기 ${price(state.coins)}</p>
-    <p class="sub">매일 들르고 이야기하면 코인이 모여요</p>
+    <p class="sub">물건은 매일 바뀌어요. 매일 들르고 이야기하면 코인이 모여요</p>
+    ${looks ? '<button type="button" class="chip shop-look" id="shopLook">머리·옷은 꾸미기에서 입어 보고 사요 ›</button>' : ''}
     ${props.length ? `<div class="props-grid">${props.map(key => { const {p, k, label} = itemOf(key), on = key === shopPick;
       return `<button type="button" class="pcard buy" data-buy="${key}" ${on ? 'aria-pressed="true"' : ''}><span class="pcard__img">${kindArt(p, k)}</span><b>${esc(label)}</b>${on ? '<span class="buy__again">한 번 더 누르면 사요</span>' : price(PRICE.prop)}</button>`; }).join('')}</div>`
-      : '<p class="sub">가구·소품을 다 모았어요</p>'}
-    ${looks ? '<button type="button" class="chip shop-look" id="shopLook">머리·옷은 꾸미기에서 입어 보고 사요 ›</button>' : ''}`;
+      : '<p class="sub">가구·소품을 다 모았어요</p>'}`;
 }
 $('shopBody').addEventListener('click', e => {
   if (e.target.closest('#shopLook')){ $('shopSheet').close(); return openEdit('캐릭터 꾸미기'); }

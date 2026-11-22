@@ -194,3 +194,13 @@ assert.ok(visits.length > 3 && visits.length < 30, `방문 ${visits.length}일`)
 assert.ok(visits.every(d => !N.meetingOn(me2, fr[0].room, d)));
 assert.strictEqual(N.guestOn(me2, fr, '2026-11-01'), null);
 console.log('다시 오기 검사 통과');
+
+// ── 가게 목록: 하루 4개, 같은 날은 같게, 날이 바뀌면 달라짐, 오늘 공짜는 빠짐 ──
+const SS = run('({shopStock, shopItem})');
+const sc = {seed:99, born:'2026-11-20', visitDays:1, days:{}, got:[]};
+const s1 = SS.shopStock(sc, '2026-11-22'), free = SS.shopItem(sc, '2026-11-22');
+assert.strictEqual(s1.length, 4);
+eq(SS.shopStock(sc, '2026-11-22'), JSON.parse(JSON.stringify(s1)));
+assert.notDeepStrictEqual(JSON.parse(JSON.stringify(SS.shopStock(sc, '2026-11-23'))), JSON.parse(JSON.stringify(s1)));
+assert.ok(!SS.shopStock(sc, '2026-11-22', free).includes(free));
+console.log('가게 목록 검사 통과');

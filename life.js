@@ -314,3 +314,11 @@ const GUEST_PERCENT = 25;
 function guestOn(c, friends, date){
   return friends.find(f => f.at < date && !meetingOn(c, f.room, date) && hash(`${f.room.seed}|guest|${c.seed}|${date}`) % 100 < GUEST_PERCENT) ?? null;
 }
+
+// 가게 코인 목록: 아직 없는 것 중 날짜로 몇 개만 (매일 바뀜). 오늘 공짜 물건은 뺌
+// ponytail: 통상 목록만. 시즌 한정은 겨울 소품 그림이 생기면 SEASON_ITEMS 로 따로 섞기
+const SHOP_STOCK = 4;
+function shopStock(c, today, free = null){
+  const left = ALL_ITEMS.filter(k => !ownedItems(c, today).has(k) && k !== free);
+  return left.map(k => [hash(`${c.seed}|stock|${today}|${k}`), k]).sort((a, b) => a[0] - b[0]).slice(0, SHOP_STOCK).map(([, k]) => k);
+}

@@ -464,4 +464,4 @@ dialog .toast{position:absolute;bottom:24px}   /* 열린 창 안에서는 그 �
 /* 가게: 두 번 눌러 사기 */
 .buy[aria-pressed=true]{background:#FFF3C4}
 .buy__again{font-size:11px;font-weight:700;color:#C8461F}
-.shop-look{margin-top:16px}
+.shop-look{margin:4px 0 14px}

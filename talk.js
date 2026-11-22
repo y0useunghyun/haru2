@@ -150,3 +150,14 @@ const FIRST_SNOW = {casual:'첫눈이다! 우리 첫눈 같이 봤다!', polite:
 // 친구 캐릭터가 내 방에 놀러 옴. {n} = 친구 이름 + 이/가
 const GUEST_TALK = {casual:{here:'{n} 놀러 왔어!', first:'{n} 처음으로 우리 방에 놀러 왔어!'}, polite:{here:'{n} 놀러 왔어요', first:'{n} 처음으로 우리 방에 놀러 왔어요'}};
 const josaOf = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >= 0 && c % 28 ? a : b); };   // 받침 있으면 a
+
+// ── 2026-11-22 친구 피드백 ──
+// 그날 처음 들어오면 가게 오늘의 물건 소식 (대화창 + 「가게 가기 ›」, 팝업 X). {i} = 물건 이름 + 이/가
+const SHOP_NEWS = {casual:'가게에 오늘 {i} 들어왔대!', polite:'가게에 오늘 {i} 들어왔대요'};
+// 달력 「캐릭터의 하루」에 공원에서 한 일
+const PARK_PAST = {casual:{pick:'공원에서 {p} 주워 왔어', walk:'공원에 산책 다녀왔어'}, polite:{pick:'공원에서 {p} 주워 왔어요', walk:'공원에 산책 다녀왔어요'}};
+// 달력에서 지난 날 기록하기. {d} = 11월 3일
+const PAST_REC = {
+  casual:{ask:'{d}엔 뭐 했어? 한 줄로 알려 줘', done:'그날 그랬구나! 기억해 둘게', none:'그날 얘기는 다음에 또 들려줘'},
+  polite:{ask:'{d}엔 뭐 했어요? 한 줄로 알려 줘요', done:'그날 그랬군요. 기억해 둘게요', none:'그날 이야기는 다음에 또 들려줘요'},
+};

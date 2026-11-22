@@ -26,6 +26,14 @@ document.addEventListener('haru:ready', () => {
   if (letterCount(state, TODAY) > state.letterSeen) chatPush(false, LETTER[register()].open, 'letter');
 });
 
+// ── 가게 소식: 그날 처음 들어오면 한 번, 오늘의 물건을 아직 안 받았을 때만 ──
+document.addEventListener('haru:ready', () => {
+  const key = state.shopDay === TODAY ? null : shopItem(state, TODAY);
+  if (!key || state.shopNewsDay === TODAY) return;
+  state = {...state, shopNewsDay:TODAY};
+  chatPush(false, SHOP_NEWS[register()].replace('{i}', josaOf(itemOf(key).label, '이', '가')), 'shop');
+});
+
 // ── 첫눈: 그 겨울 처음 눈 온 날 (실제 날씨. ?demo&weather=snow 로 확인) ──
 const SNOW_GAP_DAYS = 150;   // 지난 첫눈에서 이만큼 지나야 새 겨울
 function checkFirstSnow(){

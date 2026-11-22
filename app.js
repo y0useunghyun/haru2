@@ -70,7 +70,9 @@ function normalize(raw){
     looks:[...new Set([...cleanList(raw.looks, 20, x => (typeof x === 'string' && /^(hair|hairColor|outfit|shirt):\d$/.test(x) ? x : null)), ...worn])],
     levelSeen:Number.isInteger(raw.levelSeen) ? raw.levelSeen : -1,
     playDay:isDateKey(raw.playDay) ? raw.playDay : null,   // 오늘 놀이 했는지 (play.js)
-    recallDay:isDateKey(raw.recallDay) ? raw.recallDay : null,   // 오늘 지난 기록을 꺼냈는지 (chat.js)
+    recallDay:isDateKey(raw.recallDay) ? raw.recallDay : null,
+    shopNewsDay:isDateKey(raw.shopNewsDay) ? raw.shopNewsDay : null,   // 오늘 가게 소식 말했는지 (letter.js)
+    parks:cleanList(raw.parks, 400, k => (isDateKey(k) ? k : null)),   // 공원에 간 날 (달력)   // 오늘 지난 기록을 꺼냈는지 (chat.js)
     letterSeen:Number.isInteger(raw.letterSeen) && raw.letterSeen >= 0 ? raw.letterSeen : 0,   // 읽은 편지 번호 (letter.js)
     snows:cleanList(raw.snows, 20, k => (isDateKey(k) ? k : null)),   // 겨울마다 첫눈 온 날
     guests:cleanList(raw.guests, 30, x => (Number.isInteger(x?.s) && isDateKey(x.on) ? {s:x.s, on:x.on} : null)),   // 친구 캐릭터가 처음 놀러 온 날
@@ -138,12 +140,14 @@ const awayEntries = state.met && gapDays >= 2 ? awayLog(state, state.lastVisit, 
 const markVisit = s => ({...s, lastVisit:TODAY, visits:[...new Set([...s.visits, TODAY])].sort()});
 if (state.lastVisit !== TODAY) state = {...markVisit(state), visitDays:state.visitDays + 1};
 
-const todayRec = () => state.days[TODAY] ?? EMPTY_DAY;
+let editDay = null;   // 달력에서 지난 날을 남기는 동안만 그 날짜 (기록 시트·한 줄). 그 외엔 오늘
+const recDay = () => editDay ?? TODAY;
+const todayRec = () => state.days[recDay()] ?? EMPTY_DAY;
 const hasRecord = d => !!d && (d.mood || d.rest || d.sleep != null || d.moves.length || d.meals.length);
 function setToday(patch){
-  const next = {...todayRec(), goals:state.goals, ...patch};
-  const {[TODAY]:_, ...rest} = state.days;
-  state = {...state, days:hasRecord(next) ? {...rest, [TODAY]:next} : rest};
+  const key = recDay(), next = {...todayRec(), goals:state.days[key]?.goals ?? state.goals, ...patch};
+  const {[key]:_, ...rest} = state.days;
+  state = {...state, days:hasRecord(next) ? {...rest, [key]:next} : rest};
 }
 const lines = () => LINES[state.personality];
 const pastLines = () => PAST[PERSONALITIES[state.personality].register];
@@ -352,6 +356,7 @@ $('sayForm').onsubmit = async e => {
   const text = $('sayInput').value.trim(); if (!text || aiBusy) return;
   window.clarity?.('event', 'chat_send');   // 보낸 횟수 (잡담 포함). 기록으로 알아들은 것만은 record_line
   chatPush(true, text);
+  if (pastDay){ $('sayInput').value = ''; return recordPast(text); }   // 달력에서 「대화로 남기기」 (chat.js)
   const answer = t => { $('sayInput').value = ''; say(t); chatPush(false, t); askAfter(0); render(); hop(); };
   const small = isEmptyParse(parseRecord(text, guessWhen())) && chitchatLine(text);   // 기록이 아닌 말이면 질문의 대답으로 받기 전에 잡담으로 (「안녕」이 음식이 되지 않게)
   if (small) return answer(small);
@@ -400,7 +405,12 @@ function drawRec(){
 }
 // 시트가 방을 가리므로 대답은 닫을 때 한다
 let recBefore = EMPTY_DAY, ateLine = null, reactionTimers = [];
-function openRec(){ recBefore = todayRec(); ateLine = null; drawRec(); $('rec').returnValue = ''; $('rec').showModal(); }
+function openRec(day = TODAY){
+  editDay = day === TODAY ? null : day;
+  $('recTitle').textContent = editDay ? `${fmtDate(editDay)} 남기기` : '내 하루 남기기';
+  recBefore = todayRec(); ateLine = null; drawRec(); $('rec').returnValue = ''; $('rec').showModal();
+}
+const fmtDate = key => { const [, m, d] = key.split('-').map(Number); return `${m}월 ${d}일`; };
 function reactionsAfterRecord(before, after, personality){
   const A = AFTER_RECORD[personality], list = [];
   if (after.rest && !before.rest) return [{t:pick(LINES[personality].rest)}];
@@ -426,6 +436,12 @@ function playReaction(r){
   if (r.gesture === 'reach'){ el.classList.remove('reach'); void el.offsetWidth; el.classList.add('reach'); }
 }
 $('rec').onclose = () => {
+  if (editDay){   // 지난 날: 코인 X (몰아서 채우기 방지), 기록 대답 대신 한마디
+    const changed = JSON.stringify(recBefore) !== JSON.stringify(todayRec());
+    editDay = null; ateLine = null;
+    if (changed){ const t = PAST_REC[register()].done; say(t); chatPush(false, t); window.clarity?.('event', 'record_past'); }
+    render(); if ($('calPage').open) drawCal(); return;
+  }
   reactAfter(recBefore, todayRec(), ateLine ? [{t:ateLine}] : []);
   ateLine = null;
   if ($('calPage').open) drawCal();   // 달력에서 열었으면 바로 반영
@@ -626,10 +642,12 @@ function dayDetail(key){
   const title = `<p class="sec">${mo}월 ${da}일 ${WEEK[new Date(y, mo - 1, da).getDay()]}요일</p>`;
   const met = key >= state.born;
   // 캐릭터 이야기와 내 기록을 나눠 보여줌 (피드백: 「오늘 기록 고치기」가 캐릭터 일기를 고치는 걸로 읽힘)
-  const life = met ? `<p class="cal-sub">${esc(state.name)}의 하루</p><p class="life">${pastLines()[activityFor(state, key, 14)]}</p>` : '';
+  const P = PARK_PAST[register()], picked = state.picks.filter(p => p.date === key).map(p => PICK_BY_ID[p.id].name);
+  const park = picked.length ? P.pick.replace('{p}', josaOf(picked.join(', '), '을', '를')) : state.parks.includes(key) ? P.walk : null;   // 공원에서 한 일 (town.js)
+  const life = met ? `<p class="cal-sub">${esc(state.name)}의 하루</p><p class="life">${pastLines()[activityFor(state, key, 14)]}</p>${park ? `<p class="life">${park}</p>` : ''}` : '';
   const mine = '<p class="cal-sub">내 기록</p>';
-  const edit = key === TODAY ? '<button type="button" class="chip chip--write cal-edit" data-edit>✎ 내 기록 적기</button>' : '';
-  if (!hasRecord(d)) return title + life + (key === TODAY ? mine + edit : '');
+  const edit = `<div class="chips cal-edit"><button type="button" class="chip" data-chatday="${key}">💬 대화로 남기기</button><button type="button" class="chip chip--write" data-edit="${key}">✎ 간단히 적기</button></div>`;
+  if (!hasRecord(d)) return title + life + mine + `<p class="sub">${key === TODAY ? '오늘' : '이날'} 뭐 했는지 남겨 보세요</p>` + edit;
   const row = (k, v) => `<div class="row"><div class="row__h"><span>${k}</span><span class="num">${v}</span></div></div>`;
   return title + life + mine
     + (d.mood ? row('기분', MOODS.find(([k]) => k === d.mood)[1]) : '')
@@ -641,7 +659,8 @@ function dayDetail(key){
 $('calBtn').onclick = () => { calSel = TODAY; calMonth = new Date(dayNow().getFullYear(), dayNow().getMonth(), 1); drawCal(); $('calPage').showModal(); };
 $('calBody').onclick = e => {
   const nav = e.target.closest('[data-cm]'); if (nav){ calMonth = new Date(calMonth.getFullYear(), calMonth.getMonth() + +nav.dataset.cm, 1); calSel = null; drawCal(); return; }
-  if (e.target.closest('[data-edit]')){ openRec(); return; }
+  const ed = e.target.closest('[data-edit]'); if (ed){ openRec(ed.dataset.edit); return; }
+  const cd = e.target.closest('[data-chatday]'); if (cd){ $('calPage').close(); chatPastDay(cd.dataset.chatday); return; }   // chat.js
   const day = e.target.closest('[data-day]'); if (day){ calSel = calSel === day.dataset.day ? null : day.dataset.day; drawCal(); }
 };
 
