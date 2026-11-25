@@ -370,7 +370,7 @@ $('sayForm').onsubmit = async e => {
   const r = parseAnswer(text, openAsk, guessWhen());
   if (r.skip){ const kind = openAsk; skipAsk(kind); return answer(SKIP_TALK[register()][kind] ?? pick(lines().rest)); }
   if (isEmptyParse(r)) return answer(CHAT_ELSE[register()]);
-  const before = todayRec(), L = lines();
+  const wasNew = newcomer(), before = todayRec(), L = lines();
   setToday({
     ...(r.mood ? {mood:r.mood} : {}), ...(r.rest ? {rest:true} : {}), ...(r.sleep != null ? {sleep:r.sleep} : {}),
     moves:[...before.moves, ...r.moves], meals:[...before.meals, ...r.meals],
@@ -382,6 +382,7 @@ $('sayForm').onsubmit = async e => {
   const first = [
     ...(r.mood && r.mood !== before.mood ? [{t:pick(L.mood[r.mood])}] : []),
     ...(r.meals.length ? [{t:pick(ATE_TALK[register()]).replace('{n}', r.meals[0].name) + (!food.length ? ` ${L.unknown}` : '')}] : []),   // 「김밥 맛있겠어요」
+    ...(wasNew ? [{t:FIRST_SAVED[register()]}] : []),   // 첫 기록: 쌓인다는 걸 그 자리에서
   ];
   reactAfter(before, todayRec(), first);
   chatUndo(before);   // 되돌리기는 내 말풍선 밑에 (chat.js). 위 알림은 대화창과 겹쳐서 안 띄움

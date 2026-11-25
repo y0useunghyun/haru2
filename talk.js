@@ -153,6 +153,9 @@ const josaOf = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xAC00; ret
 
 // ── 2026-11-22 친구 피드백 ──
 // 그날 처음 들어오면 가게 오늘의 물건 소식 (대화창 + 「가게 가기 ›」, 팝업 X). {i} = 물건 이름 + 이/가
+// 처음 온 사람: 질문 대신 한 줄로 말하면 된다는 걸 먼저 알려 줌 ({n} = 이름+조사)
+const FIRST_HELLO = {casual:'안녕! 나는 {n}. 오늘 뭐 했는지 한 줄만 말해 줄래? 내가 기억해 둘게', polite:'안녕하세요, 저는 {n}. 오늘 뭐 했는지 한 줄만 말해 줄래요? 제가 기억해 둘게요'};
+const FIRST_SAVED = {casual:'기억했어! 달력에 남겨 뒀어', polite:'기억했어요. 달력에 남겨 뒀어요'};
 const SHOP_NEWS = {casual:'가게에 오늘 {i} 들어왔대!', polite:'가게에 오늘 {i} 들어왔대요'};
 // 달력 「캐릭터의 하루」에 공원에서 한 일
 const PARK_PAST = {casual:{pick:'공원에서 {p} 주워 왔어', walk:'공원에 산책 다녀왔어'}, polite:{pick:'공원에서 {p} 주워 왔어요', walk:'공원에 산책 다녀왔어요'}};

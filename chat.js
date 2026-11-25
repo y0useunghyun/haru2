@@ -4,6 +4,8 @@
 const CHAT_MAX = 30;
 const ASK_NEXT_MS = 1500;
 // 질문마다 입력칸에 보이는 예시 (모두 알아듣는 말, check.js 에서 확인)
+const FIRST_HINT = '예: 점심에 김밥 먹었어';
+const newcomer = () => !Object.keys(state.days).length;   // 기록이 한 번도 없음 (days엔 기록 있는 날만 남음)
 const HINT = {mood:'예: 좋아, 그냥 그래', sleep:'예: 7시간', meal:'예: 김밥, 마라탕', move:'예: 30분 걸었어'};
 
 // openAsk = 마지막으로 물어본 것 (mood·sleep·meal·move), skipped = 「아니」라고 한 질문 (이번에 연 동안만)
@@ -28,7 +30,7 @@ function drawChat(){
   const log = $('chatLog'), html = chat.map(m => `<p class="msg ${m.me ? 'msg--me' : ''} ${m.go === 'sys' ? 'msg--sys' : ''}">${esc(m.t)}${m.go === 'park' ? '<button type="button" class="msg__go" data-go="park">공원 가기 ›</button>' : ''}${m.go === 'letter' ? '<button type="button" class="msg__go" data-go="letter">편지 읽기 ›</button>' : ''}${m.go === 'shop' ? '<button type="button" class="msg__go" data-go="shop">가게 가기 ›</button>' : ''}${m.go?.startsWith('play:') && typeof playButtons === 'function' ? playButtons(m) : ''}</p>${undo?.id === m.id ? '<button type="button" class="msg__undo" data-undo>되돌리기</button>' : ''}`).join('');
   if (log.innerHTML !== html){ log.innerHTML = html; log.scrollTop = log.scrollHeight; }
   const still = openAsk && askNow()?.kind === openAsk;
-  $('sayInput').placeholder = pastDay ? PAST_HINT : still ? HINT[openAsk] : `${state.name || '캐릭터'}에게 말해 주기…`;
+  $('sayInput').placeholder = pastDay ? PAST_HINT : newcomer() && !openAsk ? FIRST_HINT : still ? HINT[openAsk] : `${state.name || '캐릭터'}에게 말해 주기…`;
 }
 $('chatLog').onclick = e => {
   if (e.target.closest('[data-go="park"]')) return openPark();
@@ -48,12 +50,23 @@ const askAfter = ms => setTimeout(chatAsk, ms + ASK_NEXT_MS);
 // 홈이 준비되면(첫 시작·복귀 화면 다음) 인사 또는 질문으로 시작
 document.addEventListener('haru:ready', () => {
   if (chat.length) return;
+  if (newcomer()) return firstHello();
   const recall = state.recallDay !== TODAY ? recallLine(state, TODAY, register()) : null;   // 다시 오면: 지난번 말을 기억하고 먼저 꺼냄 (life.js)
   if (recall){ state = {...state, recallDay:TODAY}; chatPush(false, recall); say(recall); window.clarity?.('event', 'recall'); }
   const q = askNow();
   if (q) return recall ? setTimeout(chatAsk, ASK_NEXT_MS) : chatAsk();
   if (!recall) chatPush(false, pick(lines().hello[timeOf(hourNow())]));
 });
+
+// 처음 온 사람: 소개 + 「한 줄만 말해 줘」, 입력칸 테두리 한 번 반짝 (질문은 첫 대답 뒤부터)
+function firstHello(){
+  const polite = register() === 'polite';
+  const t = FIRST_HELLO[register()].replace('{n}', josa(state.name, polite ? ['이에요', '예요'] : ['이야', '야']));
+  chatPush(false, t); say(t);
+  const input = $('sayInput');
+  input.classList.add('is-hint');
+  input.addEventListener('animationend', () => input.classList.remove('is-hint'), {once:true});
+}
 
 // 잡담: 기록이 아닌 말에 캐릭터가 대답 (talk.js 의 CHITCHAT)
 function chitchatLine(text){
@@ -96,7 +109,7 @@ function aiRecord(ai, when){   // AI 대답 → 기록 모양 (검사 포함)
   };
 }
 function applyAI(ai){
-  const before = todayRec(), {meals, moves, sleep, mood} = aiRecord(ai, guessWhen());
+  const wasNew = newcomer(), before = todayRec(), {meals, moves, sleep, mood} = aiRecord(ai, guessWhen());
   const recorded = mood || sleep != null || meals.length || moves.length;
   if (ai.skip && openAsk) skipAsk(openAsk);
   if (recorded){
@@ -105,6 +118,7 @@ function applyAI(ai){
   }
   const reply = ai.reply.slice(0, 80);
   say(reply); chatPush(false, reply);
+  if (recorded && wasNew) chatPush(false, FIRST_SAVED[register()]);
   if (recorded) chatUndo(before);
   askAfter(0); render(); hop();
 }

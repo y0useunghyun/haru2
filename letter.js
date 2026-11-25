@@ -29,7 +29,7 @@ document.addEventListener('haru:ready', () => {
 // ── 가게 소식: 그날 처음 들어오면 한 번, 오늘의 물건을 아직 안 받았을 때만 ──
 document.addEventListener('haru:ready', () => {
   const key = state.shopDay === TODAY ? null : shopItem(state, TODAY);
-  if (!key || state.shopNewsDay === TODAY) return;
+  if (!key || state.shopNewsDay === TODAY || newcomer()) return;   // 처음 온 사람은 「한 줄만 말해 줘」만 보이게
   state = {...state, shopNewsDay:TODAY};
   chatPush(false, SHOP_NEWS[register()].replace('{i}', josaOf(itemOf(key).label, '이', '가')), 'shop');
 });

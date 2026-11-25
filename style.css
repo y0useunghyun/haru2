@@ -366,6 +366,9 @@ dialog{background:var(--bg);border:2px solid var(--ink);border-bottom:0}
 .msg--me{align-self:flex-end;background:#FFF3C4}
 .chat .say{flex:none;margin-top:0}
 .chat .say__in{height:44px}
+.say__in.is-hint{animation:sayHint 1.4s ease-in-out 2}   /* 처음 온 사람: 여기에 쓰면 된다는 표시, 두 번만 */
+@keyframes sayHint{50%{border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft, rgba(200,70,31,.18))}}
+@media (prefers-reduced-motion:reduce){.say__in.is-hint{animation:none}}
 .chat .say__go{width:44px;height:44px}
 
 /* ── 공원: 미연시처럼 아래 대화창 + 고르기 ── */
