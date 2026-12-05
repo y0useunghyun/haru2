@@ -152,6 +152,7 @@ function mealName(s){
     .filter(w => w && !FILLER.test(w));
   return words.join(' ').slice(0, 40);
 }
+const REST_RE = /^((오늘은?|그냥|집에서|푹|하루\s*종일)\s*)*쉬었(어|어요|음|다)?$/;   // 「그냥 쉬었어」 = 쉰 날 (「그냥」이 기분 보통이 되지 않게). 「쉬었다가 걸었어」는 X
 function parseRecord(text, fallbackWhen = '간식'){
   let sleep = null, mood = null, rest = false, when = null;
   const moves = [], meals = [];   // 이 함수 안에서만 쌓는 목록
@@ -160,7 +161,7 @@ function parseRecord(text, fallbackWhen = '간식'){
   if (span) sleep = ((+span[2] - +span[1]) % 12 + 12) % 12 || 12;
   for (const raw of String(text).slice(0, 200).split(/[,.\n!?~]+|\s*그리고\s*|(?<=고)\s+/)){
     const s = raw.trim(); if (!s) continue;
-    if (/아무것도\s*안/.test(s)){ rest = true; continue; }
+    if (/아무것도\s*안/.test(s) || REST_RE.test(s)){ rest = true; continue; }
     when = WHEN_WORDS.find(([re]) => re.test(s))?.[1] ?? when;
     mood = MOOD_WORDS.find(([re]) => re.test(s))?.[1] ?? mood;
     const h = s.match(HOURS_RE), hours = h ? +h[1] + (h[2] ? .5 : 0) : null;

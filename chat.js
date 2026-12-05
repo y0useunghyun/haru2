@@ -5,6 +5,7 @@ const CHAT_MAX = 30;
 const ASK_NEXT_MS = 1500;
 // 질문마다 입력칸에 보이는 예시 (모두 알아듣는 말, check.js 에서 확인)
 const FIRST_HINT = '예: 점심에 김밥 먹었어';
+const FIRST_PICKS = ['밥 먹었어', '잘 잤어', '그냥 쉬었어'];   // 첫 대화: 눌러서 답하기. 첫 기록이 생기면 사라짐
 const newcomer = () => !Object.keys(state.days).length;   // 기록이 한 번도 없음 (days엔 기록 있는 날만 남음)
 const HINT = {mood:'예: 좋아, 그냥 그래', sleep:'예: 7시간', meal:'예: 김밥, 마라탕', move:'예: 30분 걸었어'};
 
@@ -26,13 +27,20 @@ function chatAsk(){
   if (!q || chat.at(-1)?.t === q.t) return drawChat();   // 바로 앞 줄이 같은 질문이면 다시 묻지 않음 (되돌린 뒤 등)
   chatPush(false, q.t);
 }
+const firstButtons = () => `<span class="play play--first">${FIRST_PICKS.map(t => `<button type="button" class="play__opt" data-say="${t}">${t}</button>`).join('')}</span>`;
 function drawChat(){
-  const log = $('chatLog'), html = chat.map(m => `<p class="msg ${m.me ? 'msg--me' : ''} ${m.go === 'sys' ? 'msg--sys' : ''}">${esc(m.t)}${m.go === 'park' ? '<button type="button" class="msg__go" data-go="park">공원 가기 ›</button>' : ''}${m.go === 'letter' ? '<button type="button" class="msg__go" data-go="letter">편지 읽기 ›</button>' : ''}${m.go === 'shop' ? '<button type="button" class="msg__go" data-go="shop">가게 가기 ›</button>' : ''}${m.go?.startsWith('play:') && typeof playButtons === 'function' ? playButtons(m) : ''}</p>${undo?.id === m.id ? '<button type="button" class="msg__undo" data-undo>되돌리기</button>' : ''}`).join('');
+  const log = $('chatLog'), html = chat.map(m => `<p class="msg ${m.me ? 'msg--me' : ''} ${m.go === 'sys' ? 'msg--sys' : ''}">${esc(m.t)}${m.go === 'park' ? '<button type="button" class="msg__go" data-go="park">공원 가기 ›</button>' : ''}${m.go === 'letter' ? '<button type="button" class="msg__go" data-go="letter">편지 읽기 ›</button>' : ''}${m.go === 'shop' ? '<button type="button" class="msg__go" data-go="shop">가게 가기 ›</button>' : ''}${m.go?.startsWith('play:') && typeof playButtons === 'function' ? playButtons(m) : ''}</p>${undo?.id === m.id ? '<button type="button" class="msg__undo" data-undo>되돌리기</button>' : ''}`).join('') + (chat.length && newcomer() && !pastDay ? firstButtons() : '');   // 항상 맨 아래 = 입력칸 바로 위 (작은 폰에서 안 잘리게)
   if (log.innerHTML !== html){ log.innerHTML = html; log.scrollTop = log.scrollHeight; }
   const still = openAsk && askNow()?.kind === openAsk;
   $('sayInput').placeholder = pastDay ? PAST_HINT : newcomer() && !openAsk ? FIRST_HINT : still ? HINT[openAsk] : `${state.name || '캐릭터'}에게 말해 주기…`;
 }
 $('chatLog').onclick = e => {
+  const first = e.target.closest('[data-say]');
+  if (first){   // 직접 쓴 것과 똑같이 보냄
+    if (aiBusy) return;
+    $('sayInput').value = first.dataset.say;
+    return $('sayForm').dispatchEvent(new Event('submit', {cancelable:true}));
+  }
   if (e.target.closest('[data-go="park"]')) return openPark();
   if (e.target.closest('[data-go="letter"]')) return openLetter();   // letter.js
   if (e.target.closest('[data-go="shop"]')){ drawShop(); return $('shopSheet').showModal(); }   // town.js

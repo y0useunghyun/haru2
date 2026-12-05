@@ -355,6 +355,7 @@ $('sayForm').onsubmit = async e => {
   e.preventDefault();
   const text = $('sayInput').value.trim(); if (!text || aiBusy) return;
   window.clarity?.('event', 'chat_send');   // 보낸 횟수 (잡담 포함). 기록으로 알아들은 것만은 record_line
+  if (newcomer()) window.clarity?.('event', FIRST_PICKS.includes(text) ? 'first_pick' : 'first_type');   // 첫 기록 전: 버튼을 눌렀는지 직접 썼는지
   chatPush(true, text);
   if (pastDay){ $('sayInput').value = ''; return recordPast(text); }   // 달력에서 「대화로 남기기」 (chat.js)
   const answer = t => { $('sayInput').value = ''; say(t); chatPush(false, t); askAfter(0); render(); hop(); };

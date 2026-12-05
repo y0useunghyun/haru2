@@ -44,6 +44,15 @@ assert.strictEqual(new Set(L.ITEM_ORDER).size, L.ALL_ITEMS.length - 1);   // 화
 
 // 한 줄 입력
 const P = t => L.parseRecord(t, '간식');
+// 첫 대화 버튼 (chat.js FIRST_PICKS): 누르면 뜻대로 기록돼야 함
+{
+  const picks = JSON.parse(require('fs').readFileSync(__dirname + '/chat.js', 'utf8').match(/const FIRST_PICKS = (\[.*?\]);/)[1].replace(/'/g, '"'));
+  const [ate, slept, rested] = picks.map(P);
+  assert.strictEqual(ate.meals.length, 1); assert.strictEqual(slept.sleep, 7);
+  assert.ok(rested.rest && !rested.mood);
+  assert.ok(P('오늘은 집에서 쉬었어요').rest);
+  assert.ok(!P('쉬었다가 30분 걸었어').rest && P('쉬었다가 30분 걸었어').moves.length === 1);
+}
 eq(P('점심에 김밥, 30분 걸었어'), {sleep:null, moves:[{type:'걷기', min:30}], meals:[{when:'점심', name:'김밥'}], mood:null, rest:false});
 eq(P('7시간 자고 아침에 계란 토스트 먹었어').sleep, 7);
 eq(P('7시간 자고 아침에 계란 토스트 먹었어').meals, [{when:'아침', name:'계란 토스트'}]);
