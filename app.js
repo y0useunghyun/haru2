@@ -729,7 +729,8 @@ function drawCharPage(){
     <p class="sec">기록 보관</p>
     <p class="sub">${cloudUser ? '파일로도 따로 보관할 수 있어요.' : '기록은 이 브라우저에만 있어요. 브라우저 데이터를 지우면 함께 사라져요.'}</p>
     <div class="chips"><button type="button" class="chip" id="exportBtn">파일로 저장</button><label class="chip chip--file">파일에서 불러오기<input type="file" id="importInput" accept="application/json,.json" hidden></label></div>
-    <p style="margin-top:32px"><a class="link" href="https://y0useunghyun.github.io/haru-story/" target="_blank" rel="noopener">하루가 만들어진 과정 ↗</a></p>`;   // 최종발표 웹 (교수님 조건: 작품 웹 → 발표 웹 링크)
+    <p class="sec">발표자료</p>
+    <p class="sub"><a class="link" href="https://y0useunghyun.github.io/haru-story/" target="_blank" rel="noopener">하루가 만들어진 과정 ↗</a></p>`;   // 최종발표 웹 (교수님 조건: 작품 웹 → 발표 웹 링크)
 }
 $('charBtn').onclick = () => { drawCharPage(); $('charPage').showModal(); };
 $('charBody').addEventListener('click', e => {
