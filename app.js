@@ -724,7 +724,7 @@ function drawCharPage(){
     <p class="sec">함께한 기억</p>
     ${memoriesOf().map(([d, t]) => `<div class="row"><div class="row__h"><span>${t}</span><span class="num">${d}</span></div></div>`).join('')}
     <p class="sec">설정</p>
-    <div class="chips"><button type="button" class="chip" id="decoBtn">캐릭터 꾸미기</button><button type="button" class="chip" id="goalBtn">하루 목표</button></div>
+    <div class="chips"><button type="button" class="chip" id="decoBtn">캐릭터 꾸미기</button><button type="button" class="chip" id="goalBtn">하루 목표</button><button type="button" class="chip" id="musicBtn">${musicOn() ? '음악 끄기' : '음악 켜기'}</button></div>
     ${cloudSection()}
     <p class="sec">기록 보관</p>
     <p class="sub">${cloudUser ? '파일로도 따로 보관할 수 있어요.' : '기록은 이 브라우저에만 있어요. 브라우저 데이터를 지우면 함께 사라져요.'}</p>
