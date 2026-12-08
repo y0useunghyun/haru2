@@ -63,7 +63,7 @@ ${ask ? `지금 앱이 물어본 것: ${ASK_TEXT[ask]}.` : ""}
 ${EXAMPLES[register]}`;
 }
 
-const ALLOWED = [/^https:\/\/(my-haru2|haru2)\.vercel\.app$/, /^https:\/\/y0useunghyun\.github\.io$/, /^null$/];   // null = 파일로 열었을 때
+const ALLOWED = [/^https:\/\/(my-haru2|haru2)\.vercel\.app$/, /^https:\/\/y0useunghyun\.github\.io$/, /^https:\/\/(www\.)?youseunghyun\.com$/, /^null$/];   // null = 파일로 열었을 때
 function cors(req, res){
   const origin = req.headers.origin ?? "";
   if (ALLOWED.some(re => re.test(origin))) res.setHeader("Access-Control-Allow-Origin", origin);
